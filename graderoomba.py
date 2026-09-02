@@ -44,11 +44,11 @@ ERROR_CODES = {
     3: "You've already linked this Discord account. Use `/roles` to get your roles.",
     4: "The specified Graderoom account already has a different linked Discord account.\n"
        "If you are trying to link a new Discord account, "
-       "first unlink the current account in your Graderoom **Settings > Account > Open Discord Panel**.",
+       "first unlink the current account in your Graderoom **Settings > Help**.",
     5: "You must use `/verify` to connect your Discord account before you can get roles."
 }
-SUCCESS_MSG = "Your pairing code is **{}**. Type it into the notification on your Graderoom account. Your code " \
-              "expires in 2 minutes. "
+SUCCESS_MSG = "Your verification code is **{}**. Enter it in the Connect Discord notification on your " \
+              "Graderoom account. It expires in 2 minutes."
 TIMESTAMP_STR = '%a %H:%M:%S'
 USER_ROLE_ID = 898395943030906912
 CAN_CHANGE_NICKNAME_ROLE_ID = 1228431413989343273
@@ -68,14 +68,17 @@ DONOR_ROLE_IDS = {
 # Verify command to start pairing between Discord ID and Graderoom account
 @tree.command(name="verify", description=VERIFY_DESC, guild=guild)
 async def verify_command(interaction, graderoom_username: str, beta: bool = False) -> None:
-    discord_id = interaction.user.id
+    user = interaction.user
+    discord_id = user.id
     # Log the request
     site_type = "beta" if beta else "stable"
     timestamp = time.strftime(TIMESTAMP_STR)
     print(f"[{timestamp}] {discord_id} requested {site_type} verification for {graderoom_username}")
     # Set up and call API
     url = BETA_API_CONNECT_URL if beta else API_CONNECT_URL
-    body = {'username': graderoom_username, 'discordID': f"{discord_id}"}
+    body = {'username': graderoom_username, 'discordID': f"{discord_id}",
+            'discordName': user.global_name or user.name,
+            'avatar': user.avatar.key if user.avatar else None}
     resp = requests.post(url, headers=HEADERS, json=body)
     json_resp = resp.json()
 
@@ -91,7 +94,7 @@ async def verify_command(interaction, graderoom_username: str, beta: bool = Fals
     # Reply with the 2-digit verification code
     verification_code = json_resp['verificationCode']
     timestamp = time.strftime(TIMESTAMP_STR)
-    print(f"[{timestamp}] {discord_id} received pairing code {verification_code}")
+    print(f"[{timestamp}] {discord_id} received verification code {verification_code}")
     await interaction.response.send_message(SUCCESS_MSG.format(verification_code), ephemeral=True)
 
 
